@@ -1,9 +1,7 @@
-# app.py
+# app.py (Using Streamlit Native Charts)
 import streamlit as st
 import pandas as pd
 import numpy as np
-import plotly.express as px
-import plotly.graph_objects as go
 import joblib
 import os
 import warnings
@@ -40,9 +38,6 @@ st.markdown("""
         border-radius: 10px;
         border-left: 4px solid #1f77b4;
         margin: 0.5rem 0;
-    }
-    .stProgress > div > div > div > div {
-        background-color: #1f77b4;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -270,29 +265,15 @@ def display_prediction_results(predictions, input_data):
         max_price = max(predictions.values())
         st.metric("Price Range", f"${min_price:,.0f} - ${max_price:,.0f}")
     
-    # Visualization
+    # Visualization using Streamlit native bar chart
     st.subheader("📊 Model Predictions Comparison")
     
-    fig = go.Figure()
-    models = list(predictions.keys())
-    prices = list(predictions.values())
+    chart_data = pd.DataFrame({
+        'Model': list(predictions.keys()),
+        'Price': list(predictions.values())
+    })
     
-    fig.add_trace(go.Bar(
-        x=models,
-        y=prices,
-        marker_color=['#1f77b4' if 'Forest' in model else '#ff7f0e' for model in models],
-        text=[f"${price:,.0f}" for price in prices],
-        textposition='auto'
-    ))
-    
-    fig.update_layout(
-        title="Price Predictions by Model",
-        xaxis_title="Model",
-        yaxis_title="Predicted Price ($)",
-        showlegend=False
-    )
-    
-    st.plotly_chart(fig, use_container_width=True)
+    st.bar_chart(chart_data.set_index('Model'))
     
     st.markdown('</div>', unsafe_allow_html=True)
 
@@ -318,37 +299,26 @@ def show_model_performance(predictor_ui):
         metrics_df = pd.DataFrame(metrics_data)
         st.dataframe(metrics_df, width='stretch', hide_index=True)
         
-        # Visualizations
+        # Visualizations using Streamlit
         col1, col2 = st.columns(2)
         
         with col1:
             # R² Scores
-            models = list(predictor_ui.model_metrics.keys())
-            r2_scores = [predictor_ui.model_metrics[model]['R2'] for model in models]
-            
-            fig1 = px.bar(
-                x=models, y=r2_scores,
-                title="R² Scores by Model (Higher is Better)",
-                labels={'x': 'Model', 'y': 'R² Score'},
-                color=r2_scores,
-                color_continuous_scale='Viridis'
-            )
-            fig1.update_layout(showlegend=False)
-            st.plotly_chart(fig1, use_container_width=True)
+            st.subheader("R² Scores (Higher is Better)")
+            r2_data = pd.DataFrame({
+                'Model': list(predictor_ui.model_metrics.keys()),
+                'R2_Score': [predictor_ui.model_metrics[model]['R2'] for model in predictor_ui.model_metrics.keys()]
+            })
+            st.bar_chart(r2_data.set_index('Model'))
         
         with col2:
             # RMSE Comparison
-            rmse_scores = [predictor_ui.model_metrics[model]['RMSE'] for model in models]
-            
-            fig2 = px.bar(
-                x=models, y=rmse_scores,
-                title="RMSE by Model (Lower is Better)",
-                labels={'x': 'Model', 'y': 'RMSE ($)'},
-                color=rmse_scores,
-                color_continuous_scale='Reds_r'
-            )
-            fig2.update_layout(showlegend=False)
-            st.plotly_chart(fig2, use_container_width=True)
+            st.subheader("RMSE (Lower is Better)")
+            rmse_data = pd.DataFrame({
+                'Model': list(predictor_ui.model_metrics.keys()),
+                'RMSE': [predictor_ui.model_metrics[model]['RMSE'] for model in predictor_ui.model_metrics.keys()]
+            })
+            st.bar_chart(rmse_data.set_index('Model'))
         
         # Best model info
         best_model = max(predictor_ui.model_metrics.items(), key=lambda x: x[1]['R2'])
